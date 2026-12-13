@@ -7,11 +7,13 @@ Single repository for both:
 ## Nix Home Manager Setup (Shared Multi-User Checkout)
 
 1. Install multi-user Nix (e.g., via Determinate Nix Installer). The `/nix/store` and binary cache are automatically shared across all local users.
-2. Clone this repo once to a shared location (recommended on macOS: `/Users/Shared/dotfiles`):
+2. Clone this repo once to a shared location (recommended on macOS: `/Users/Shared/dotfiles`, owned by `staff` with `750` so alt accounts can read without world access, or `770` if they should also edit):
    ```bash
    git clone https://github.com/aarcro/dotfiles.git /Users/Shared/dotfiles
-   chmod -R a+rX /Users/Shared/dotfiles
+   chgrp -R staff /Users/Shared/dotfiles
+   chmod -R u+rwX,g+rX,g-w,o-rwx /Users/Shared/dotfiles
    ```
+   *(Migrating an existing `homeshick` machine? See [MIGRATION.md](./MIGRATION.md).)*
 3. For each user account, run the bootstrap script (or `just switch` once `just` is installed):
    ```bash
    cd /Users/Shared/dotfiles

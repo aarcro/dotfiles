@@ -116,6 +116,7 @@
       merge.tool = "vimdiff";
       init.defaultBranch = "main";
       rerere.enabled = true;
+      safe.directory = "/Users/Shared/dotfiles";
       alias = {
         dif = "diff";
         pr = "pull --rebase";
