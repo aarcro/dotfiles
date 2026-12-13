@@ -1,0 +1,198 @@
+# Shared interactive shell configuration (sourced by both ~/.bashrc and ~/.zshrc)
+
+umask 0077
+
+# Ensure user bin directories are on PATH
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) PATH="$HOME/.local/bin:$PATH" ;;
+esac
+case ":$PATH:" in
+  *":$HOME/bin:"*) ;;
+  *) PATH="$HOME/bin:$PATH" ;;
+esac
+if [ -d "$HOME/.lmstudio/bin" ]; then
+  case ":$PATH:" in
+    *":$HOME/.lmstudio/bin:"*) ;;
+    *) PATH="$HOME/.lmstudio/bin:$PATH" ;;
+  esac
+fi
+export PATH
+
+# Colorized ls: prefer GNU dircolors (~/.dir_colors has cyan dirs), fall back to BSD LSCOLORS
+if command -v dircolors >/dev/null 2>&1; then
+  if [ -r "$HOME/.dir_colors" ]; then
+    eval "$(dircolors -b "$HOME/.dir_colors")"
+  else
+    eval "$(dircolors -b)"
+  fi
+  alias ls='ls --color=auto'
+else
+  export CLICOLOR=1
+  export LSCOLORS="gxFxCxDxBxegedabagacad"
+fi
+
+# Keep SSH_AUTH_SOCK stable across GNU Screen reattaches
+if [ -S "${SSH_AUTH_SOCK:-}" ] && [ ! -L "$SSH_AUTH_SOCK" ]; then
+  ln -sf "$SSH_AUTH_SOCK" "$HOME/.agent"
+fi
+export SSH_AUTH_SOCK="$HOME/.agent"
+
+# Editor / SSH
+alias vissh='${VISUAL:-vi} ~/.ssh/config'
+
+# Git
+alias gc='git commit -a'
+alias gd='git diff'
+alias gl='git log --decorate --graph'
+alias gp='git pull --ff-only'
+alias gs='git status'
+alias oops='gc --amend --no-edit && git fu'
+
+# Clipboard & paste
+alias pbjson='pbpaste | jq . | pbcopy'
+alias tb='nc termbin.com 9999'
+
+# Directory navigation
+alias here='cd "$(pwd -P)"'
+alias mark='ACM_BACK_DIR="$(pwd)"'
+alias back='cd "${ACM_BACK_DIR:-.}"'
+
+# Utilities
+alias do_sum='paste -sd+ - | bc'
+alias chia-disks='df -h | grep -v -e loop -e tmpfs'
+
+# --- Portable functions ---
+
+random_value() {
+  LC_CTYPE=C tr -dc '[:alnum:]' < /dev/urandom | fold -w "${1:-32}" | head -n 1
+}
+
+type_find() {
+  local ext="$1"
+  shift
+  find . -path "./.*" -prune -o -path "*_env" -prune -o -path "*node_modules" -prune -o -name "*$ext" -type f -exec grep -H "$@" {} +
+}
+
+py_find() {
+  type_find py "$@"
+}
+
+table() {
+  awk -F: '{gsub(/^  */, "", $2); printf("%-50s %s\n", $1, $2)}'
+}
+
+# Python symbol searches (prefer ripgrep, fall back to ag or grep)
+f() {
+  if [ -z "${1:-}" ]; then
+    echo "Usage: f <search_string> [context_lines]"
+    return 1
+  fi
+  local context="${2:-20}"
+  if command -v rg >/dev/null 2>&1; then
+    rg -A "$context" "def $1"
+  elif command -v ag >/dev/null 2>&1; then
+    ag "def $1" -A "$context"
+  else
+    grep -rn -A "$context" "def $1" .
+  fi
+}
+
+c() {
+  if [ -z "${1:-}" ]; then
+    echo "Usage: c <search_string> [context_lines]"
+    return 1
+  fi
+  local context="${2:-20}"
+  if command -v rg >/dev/null 2>&1; then
+    rg -A "$context" "class.*$1"
+  elif command -v ag >/dev/null 2>&1; then
+    ag "class.*$1" -A "$context"
+  else
+    grep -rn -A "$context" "class.*$1" .
+  fi
+}
+
+unzip_all() {
+  find . -name '*.zip' -execdir unzip -u '{}' ';'
+}
+
+settz() {
+  sudo systemsetup -settimezone "$@"
+}
+
+start_gunicorn() {
+  if [ -x ./manage.py ]; then
+    ./manage.py run_gunicorn localhost:8080 --timeout 3600 --graceful-timeout=3600 --pid=../../tmp/gunicorn.pid
+  else
+    echo "No manage.py found"
+    return 1
+  fi
+}
+
+collectstatic() {
+  if [ -x ./manage.py ]; then
+    ./manage.py collectstatic --noinput
+  else
+    echo "No manage.py found"
+    return 1
+  fi
+}
+
+# Interactive fzf Git pickers (fall back to simple alias if fzf is absent)
+if command -v fzf >/dev/null 2>&1; then
+  gco() {
+    git branch | fzf \
+      --query="${1:-}" \
+      --preview 'git show --color=always {-1}' \
+      --height 40% \
+      --layout reverse \
+      --bind 'ctrl-k:kill-line' \
+      --bind 'enter:become([ -n "{-1}" ] && git checkout {-1} || git co {q})' \
+      --bind "tab:transform-query(git branch | fzf --filter={q} | $HOME/bin/_fzf_lcp.sh {q})"
+  }
+
+  gct() {
+    git tag | fzf \
+      --query="${1:-}" \
+      --preview 'git show --color=always {-1}' \
+      --height 40% \
+      --layout reverse \
+      --bind 'ctrl-k:kill-line' \
+      --bind 'enter:become([ -n "{-1}" ] && git checkout {-1} || git co {q})' \
+      --bind "tab:transform-query(git tag | fzf --filter={q} | $HOME/bin/_fzf_lcp.sh {q})"
+  }
+
+  _gwt_title() {
+    local branch pr title ticket text
+    local re='(^|[^A-Za-z])([A-Za-z]{2,5}-[0-9]+)([^A-Za-z0-9]|$)'
+    branch=$(git branch --show-current 2>/dev/null)
+    IFS=$'\t' read -r pr title < <(gh pr view --json number,title -q '"\(.number)\t\(.title)"' 2>/dev/null)
+    if [[ "$branch" =~ $re ]] || [[ "$title" =~ $re ]]; then
+      if [ -n "${ZSH_VERSION:-}" ]; then
+        ticket="$(printf '%s' "${match[2]}" | tr '[:lower:]' '[:upper:]')"
+      else
+        ticket="$(printf '%s' "${BASH_REMATCH[2]}" | tr '[:lower:]' '[:upper:]')"
+      fi
+    fi
+    text="$pr${pr:+${ticket:+ }}$ticket"
+    [ -n "$text" ] && printf '\ek%s\e\\' "$text"
+  }
+
+  gwt() {
+    local dir
+    dir=$(git worktree list | fzf \
+      --query="${1:-}" \
+      --select-1 \
+      --preview 'git -C {1} log --color=always --oneline --decorate -n 30; echo; git -C {1} status --short' \
+      --height 40% \
+      --layout reverse \
+      --bind 'ctrl-k:kill-line' \
+      --bind "tab:transform-query(git worktree list | fzf --filter={q} | awk '{print \$1}' | $HOME/bin/_fzf_lcp.sh {q})" \
+      | awk '{print $1}')
+    [ -n "$dir" ] && cd "$dir" || return
+    [ -n "${STY:-}" ] && _gwt_title
+  }
+else
+  alias gco='git co'
+fi
