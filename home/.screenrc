@@ -1,6 +1,9 @@
 # Use the user's login shell (works for both zsh and bash)
 shell -$SHELL
 
+# Enable UTF-8 in all windows by default
+defutf8 on
+
 # don't use visual bell
 vbell off
 
@@ -8,7 +11,8 @@ vbell off
 escape ^Oo
 # set a big scrolling buffer
 defscrollback 5000
-# Set the caption on the bottom line
+# Set the caption on the bottom line (Screen 4.x syntax for portable/EC2 boxes;
+# home.nix automatically rewrites this line to Screen 5.0 numeric syntax on Nix)
 caption always "%{= kw}%-w%{= BW}%n %t%{-}%+w %-= @%H - %Y-%d-%m"
 # Turn off the annoying startup message
 startup_message off

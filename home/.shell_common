@@ -2,6 +2,11 @@
 
 umask 0077
 
+# Ensure UTF-8 locale (sudo su - strips LANG/LC_CTYPE on macOS, breaking GNU Screen & Starship)
+: "${LANG:=en_US.UTF-8}"
+: "${LC_CTYPE:=en_US.UTF-8}"
+export LANG LC_CTYPE
+
 # Ensure user bin directories are on PATH
 case ":$PATH:" in
   *":$HOME/.local/bin:"*) ;;

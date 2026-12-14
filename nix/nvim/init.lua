@@ -11,15 +11,20 @@ local is_truecolor = vim.env.TERM_PROGRAM ~= "Apple_Terminal"
 opt.termguicolors = is_truecolor
 if not is_truecolor then
   -- Apple Terminal.app does not parse Neovim 0.12's DCS XTGETTCAP startup
-  -- queries (printing e.g. "+q4D73" over the top of the screen); redraw once
-  -- the terminal settles to clear any leaked characters.
-  vim.api.nvim_create_autocmd("UIEnter", {
+  -- queries (printing e.g. "+q4D73" over the top of the screen). `:mode` forces
+  -- a full terminal clear + repaint (unlike `:redraw!`, which skips cells Neovim
+  -- thinks are unchanged).
+  local cleared = false
+  local function force_repaint()
+    if cleared then return end
+    cleared = true
+    vim.defer_fn(function()
+      pcall(vim.cmd, "mode")
+    end, 50)
+  end
+  vim.api.nvim_create_autocmd({ "TermResponse", "UIEnter" }, {
     once = true,
-    callback = function()
-      vim.defer_fn(function()
-        pcall(vim.cmd, "redraw!")
-      end, 100)
-    end,
+    callback = force_repaint,
   })
 end
 opt.tabstop = 4

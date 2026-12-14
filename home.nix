@@ -28,6 +28,8 @@
   fonts.fontconfig.enable = true;
 
   home.sessionVariables = {
+    LANG = "en_US.UTF-8";
+    LC_CTYPE = "en_US.UTF-8";
     VISUAL = "nvim";
     CLICOLOR = "1";
     LSCOLORS = "gxFxCxDxBxegedabagacad";
@@ -48,7 +50,11 @@
 
   # Portable baseline dotfiles from the homeshick castle (./home)
   home.file = {
-    ".screenrc".source = ./home/.screenrc;
+    # Rewrite Screen 4.x caption color syntax in ./home/.screenrc to Screen 5.0 numeric syntax
+    ".screenrc".text = builtins.replaceStrings
+      [ ''caption always "%{= kw}%-w%{= BW}%n %t%{-}%+w %-= @%H - %Y-%d-%m"'' ]
+      [ ''caption always "%{= 7;0}%-w%{+b 7;4}%n %t%{-}%+w %-= @%H - %Y-%d-%m"'' ]
+      (builtins.readFile ./home/.screenrc);
     ".dir_colors".source = ./home/.dir_colors;
     ".shell_common".source = ./home/.shell_common;
     ".bashrc".source = ./home/.bashrc;
@@ -85,6 +91,17 @@
       share = true;
     };
 
+    profileExtra = ''
+      # macOS /etc/zprofile runs path_helper on login shells (including inside screen),
+      # moving /usr/bin ahead of Nix profiles. Put Nix back at the front of PATH.
+      typeset -U path
+      path=(
+        "$HOME/.nix-profile/bin"
+        "/nix/var/nix/profiles/default/bin"
+        $path
+      )
+    '';
+
     initContent = ''
       # Shared portable aliases, dircolors (cyan dirs), SSH agent helper, and functions
       if [[ -r "$HOME/.shell_common" ]]; then
@@ -101,6 +118,64 @@
   programs.starship = {
     enable = true;
     enableZshIntegration = true;
+    settings = {
+      add_newline = false;
+      format = "$time$username$hostname$directory$git_branch$git_status$python$nix_shell$line_break$character";
+
+      time = {
+        disabled = false;
+        format = "[$time]($style) ";
+        time_format = "%H:%M:%S";
+        style = "dimmed white";
+      };
+
+      username = {
+        show_always = true;
+        format = "[$user]($style)";
+        style_user = "bold green";
+        style_root = "bold red";
+      };
+
+      hostname = {
+        ssh_only = false;
+        format = "[@$hostname]($style) ";
+        style = "bold green";
+      };
+
+      directory = {
+        format = "[$path]($style) ";
+        style = "bold cyan";
+        truncation_length = 0;
+        truncate_to_repo = false;
+      };
+
+      git_branch = {
+        format = "[$symbol$branch]($style) ";
+        style = "purple";
+      };
+
+      git_status = {
+        format = "([\\[$all_status$ahead_behind\\]]($style) )";
+        style = "bold red";
+      };
+
+      package.disabled = true;
+
+      python = {
+        format = "[$symbol$version]($style)([($virtualenv)]($style)) ";
+        style = "yellow";
+      };
+
+      nix_shell = {
+        format = "[(nix)]($style) ";
+        style = "blue";
+      };
+
+      character = {
+        success_symbol = "[→](bold green) ";
+        error_symbol = "[→](bold red) ";
+      };
+    };
   };
 
   programs.zoxide = {
@@ -120,6 +195,22 @@
     enable = true;
     enableZshIntegration = true;
     nix-direnv.enable = true;
+  };
+
+  programs.ghostty = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    enable = true;
+    package = null; # Install Ghostty.app normally (e.g. brew install --cask ghostty or ghostty.org)
+    settings = {
+      font-family = "FiraCode Nerd Font Mono";
+      font-size = 14;
+      background = "#000000";
+      foreground = "#00ff00";
+      cursor-color = "#00ff00";
+      window-width = 165;
+      window-height = 35;
+      macos-option-as-alt = true;
+      scrollback-limit = 100000;
+    };
   };
 
   programs.git = {
