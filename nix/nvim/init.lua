@@ -51,6 +51,17 @@ opt.wildignore:append({
 
 pcall(vim.cmd.colorscheme, "desert")
 
+-- Keep true black terminal background (built-in `desert` uses medium gray) and
+-- subtle dark gray colorcolumns (matching old .vimrc `ctermbg=233`)
+local function apply_black_bg()
+  for _, hl in ipairs({ "Normal", "NormalNC", "EndOfBuffer", "SignColumn", "LineNr", "FoldColumn" }) do
+    vim.api.nvim_set_hl(0, hl, { bg = "#000000", ctermbg = "NONE" })
+  end
+  vim.api.nvim_set_hl(0, "ColorColumn", { bg = "#121212", ctermbg = 233 })
+end
+apply_black_bg()
+vim.api.nvim_create_autocmd("ColorScheme", { callback = apply_black_bg })
+
 local map = vim.keymap.set
 
 -- Escape quickly without reaching for the Touch Bar

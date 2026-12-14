@@ -58,6 +58,7 @@
     ".dir_colors".source = ./home/.dir_colors;
     ".shell_common".source = ./home/.shell_common;
     ".bashrc".source = ./home/.bashrc;
+    ".config/git/ignore".source = ./home/.config/git/ignore;
     ".ssh/authorized_keys".source = ./home/.ssh/authorized_keys;
     "bin" = {
       source = ./home/bin;
@@ -195,6 +196,10 @@
     enable = true;
     enableZshIntegration = true;
     nix-direnv.enable = true;
+    stdlib = ''
+      # Automatically load untracked per-project overrides when present
+      source_env_if_exists .envrc.local
+    '';
   };
 
   programs.ghostty = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
