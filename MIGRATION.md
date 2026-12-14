@@ -77,6 +77,12 @@ cd /Users/Shared/dotfiles
 
 If this user needs small overrides (different git email, extra packages, etc.), create `~/.config/home-manager/local.nix` and re-run `just switch`.
 
+If the account's login shell is still `bash` (Home Manager does not modify macOS Directory Services), switch it to `zsh`:
+```bash
+chsh -s /bin/zsh
+```
+*(Or from an admin account: `sudo chsh -s /bin/zsh <username>`.)*
+
 ---
 
 ## 3. Per-User Verification Checklist

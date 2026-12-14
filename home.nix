@@ -21,6 +21,7 @@
     beads
     nodejs
     ngrok
+    antigravity-cli
     nerd-fonts.fira-code
   ];
 
@@ -36,6 +37,14 @@
     "$HOME/bin"
     "$HOME/.local/bin"
   ];
+
+  # GNU Screen 5.0+ hangs on `source $HOME/.screenrc_local` if the file is missing.
+  # Ensure an empty file exists without clobbering per-machine overrides.
+  home.activation.ensureScreenrcLocal = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    if [ ! -e "$HOME/.screenrc_local" ]; then
+      run touch "$HOME/.screenrc_local"
+    fi
+  '';
 
   # Portable baseline dotfiles from the homeshick castle (./home)
   home.file = {
@@ -54,6 +63,17 @@
     enable = true;
     defaultKeymap = "emacs";
     enableCompletion = true;
+    completionInit = ''
+      autoload -Uz compinit
+      zmodload zsh/datetime zsh/stat
+      typeset -a _zcd_mtime
+      if [[ -f "''${ZDOTDIR:-$HOME}/.zcompdump" ]] && zstat -A _zcd_mtime +mtime "''${ZDOTDIR:-$HOME}/.zcompdump" && (( EPOCHSECONDS - _zcd_mtime[1] < 86400 )); then
+        compinit -C
+      else
+        compinit
+      fi
+      unset _zcd_mtime
+    '';
     autosuggestion.enable = true;
     syntaxHighlighting.enable = true;
 

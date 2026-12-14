@@ -3,7 +3,25 @@ vim.g.mapleader = ","
 
 local opt = vim.opt
 opt.modeline = true
-opt.termguicolors = true
+-- Apple Terminal.app does not support 24-bit truecolor; forcing termguicolors
+-- causes it to drop all syntax colors. Enable only on truecolor terminals.
+local colorterm = vim.env.COLORTERM or ""
+local is_truecolor = vim.env.TERM_PROGRAM ~= "Apple_Terminal"
+  and (colorterm == "truecolor" or colorterm == "24bit")
+opt.termguicolors = is_truecolor
+if not is_truecolor then
+  -- Apple Terminal.app does not parse Neovim 0.12's DCS XTGETTCAP startup
+  -- queries (printing e.g. "+q4D73" over the top of the screen); redraw once
+  -- the terminal settles to clear any leaked characters.
+  vim.api.nvim_create_autocmd("UIEnter", {
+    once = true,
+    callback = function()
+      vim.defer_fn(function()
+        pcall(vim.cmd, "redraw!")
+      end, 100)
+    end,
+  })
+end
 opt.tabstop = 4
 opt.shiftwidth = 4
 opt.expandtab = true

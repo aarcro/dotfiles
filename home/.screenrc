@@ -1,5 +1,5 @@
-# Don't set shell, OSX needs to use bash 5 from homebrew
-# shell /bin/bash
+# Use the user's login shell (works for both zsh and bash)
+shell -$SHELL
 
 # don't use visual bell
 vbell off
@@ -19,12 +19,12 @@ bind t title
 # ^oy to yank the highlight region to pasteboard
 bind y eval "writebuf" "exec sh -c 'cat /tmp/screen-exchange | pbcopy'"
 
-# set up default screens
-screen bash -l
+# set up default screens (uses user's login shell via `shell -$SHELL`)
+screen
 title "sys"
-screen bash -l
+screen
 title "model"
-screen bash -l
+screen
 title "view"
 
 # Scary termcap stuff for 256 color support
@@ -38,16 +38,13 @@ defbce "on"
 
 term screen-256color
 
-# Allow some local stuff
-source .screenrc_local
+# Allow some local stuff (use $HOME so it works regardless of cwd; Home Manager
+# ensures an empty ~/.screenrc_local exists because GNU Screen 5.0+ hangs on missing source files)
+source $HOME/.screenrc_local
 # maybe like this:
 #bind r eval 'exec touch /opt/virtual_envs/$PROJECT/$REPO/server_configs/$HOST/portal.wsgi' 'echo "WSGI Reloaded"'
 #bind g eval 'exec /opt/virtual_envs/$PROJECT/bin/bounce-gunicorn' 'echo "Gunicorn Reloaded"'
 
-
-# Claude stuff
-# Enable 256-color support
-terminal xterm-256color
 
 # Ensure screen handles the alternate screen buffer properly (clears text on exit)
 altscreen on
