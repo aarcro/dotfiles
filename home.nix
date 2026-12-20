@@ -203,6 +203,7 @@
     enable = true;
     enableZshIntegration = true;
     nix-direnv.enable = true;
+    config.global.hide_env_diff = true;
     stdlib = ''
       # Automatically load untracked per-project overrides when present
       source_env_if_exists .envrc.local
