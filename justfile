@@ -51,6 +51,17 @@ switch target=default_target: (build target)
 update:
     cd "{{repo_dir}}" && nix flake update
 
+# Scan the active Home Manager profile closure for known CVEs (via vulnix)
+check-security:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    current="$HOME/.local/state/nix/profiles/home-manager"
+    if [[ ! -e "$current" ]]; then
+        echo "No active Home Manager profile found at $current" >&2
+        exit 1
+    fi
+    nix run nixpkgs#vulnix -- -C "$current"
+
 # Launch the freshly built Neovim before applying globally
 nvim-test target=default_target: (build target)
     "{{out_link}}/home-path/bin/nvim"
@@ -73,3 +84,28 @@ clean-old:
     nix run home-manager -- expire-generations "-30 days"
     rm -f "{{out_link}}"
     nix store gc
+
+# Temporarily enable group write (660/770) and sharedRepository=0660 for co-editing
+share:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    repo="$(cd "{{repo_dir}}" && pwd -P)"
+    me="$(id -un)"
+    git -C "$repo" config core.sharedRepository 0660
+    find "$repo" -not -type l -user "$me" -exec chmod g=u,o= {} +
+    echo "Shared mode enabled on $repo (core.sharedRepository=0660, group writable)"
+
+# Lock repo back down to group read-only (640/750) and sharedRepository=0640
+unshare:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    repo="$(cd "{{repo_dir}}" && pwd -P)"
+    owner="$(stat -f '%Su' "$repo" 2>/dev/null || stat -c '%U' "$repo")"
+    group="$(stat -f '%Sg' "$repo" 2>/dev/null || stat -c '%G' "$repo")"
+    git -C "$repo" config core.sharedRepository 0640
+    if [[ -n "$(find "$repo" ! -user "$owner" -print -quit)" ]]; then
+        echo "Reclaiming files not owned by $owner:$group via sudo chown..."
+        sudo chown -R "$owner:$group" "$repo"
+    fi
+    find "$repo" -not -type l -exec chmod g=u,g-w,o= {} +
+    echo "Shared mode disabled on $repo (core.sharedRepository=0640, owner=$owner:$group, group read-only)"

@@ -7,6 +7,13 @@
 
   programs.home-manager.enable = true;
 
+  assertions = [
+    {
+      assertion = !(lib.versionAtLeast pkgs.nodejs.version "26.0.0" && lib.versionOlder pkgs.nodejs.version "26.15.1");
+      message = "Refusing to build with vulnerable Node.js ${pkgs.nodejs.version} (CVE-2026-143945); requires <26.0.0 or >=26.15.1.";
+    }
+  ];
+
   # Core CLI packages & fonts (git-lfs via programs.git)
   home.packages = with pkgs; [
     screen
