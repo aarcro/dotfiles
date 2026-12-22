@@ -21,6 +21,7 @@
     fd
     jq
     coreutils
+    python3
     uv
     awscli2
     ruff
@@ -29,7 +30,6 @@
     nodejs
     ngrok
     antigravity-cli
-    claude-code
     nerd-fonts.fira-code
   ];
 
