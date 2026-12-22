@@ -100,12 +100,14 @@ unshare:
     #!/usr/bin/env bash
     set -euo pipefail
     repo="$(cd "{{repo_dir}}" && pwd -P)"
-    owner="$(stat -f '%Su' "$repo" 2>/dev/null || stat -c '%U' "$repo")"
-    group="$(stat -f '%Sg' "$repo" 2>/dev/null || stat -c '%G' "$repo")"
-    git -C "$repo" config core.sharedRepository 0640
+    # GNU syntax first: GNU `stat -f` prints file system data to stdout before it fails.
+    owner="$(stat -c '%U' "$repo" 2>/dev/null || stat -f '%Su' "$repo")"
+    group="$(stat -c '%G' "$repo" 2>/dev/null || stat -f '%Sg' "$repo")"
     if [[ -n "$(find "$repo" ! -user "$owner" -print -quit)" ]]; then
         echo "Reclaiming files not owned by $owner:$group via sudo chown..."
-        sudo chown -R "$owner:$group" "$repo"
+        # -h also changes the owner of each symlink (the default skips the link itself).
+        sudo chown -Rh "$owner:$group" "$repo"
     fi
+    git -C "$repo" config core.sharedRepository 0640
     find "$repo" -not -type l -exec chmod g=u,g-w,o= {} +
     echo "Shared mode disabled on $repo (core.sharedRepository=0640, owner=$owner:$group, group read-only)"
