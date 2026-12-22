@@ -28,6 +28,7 @@
             config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [
               "ngrok"
               "antigravity-cli"
+              "claude-code"
             ];
           };
           extraSpecialArgs = {

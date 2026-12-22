@@ -2,4 +2,5 @@
 # Bootstrap Home Manager using nix + just
 set -euo pipefail
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+git config --global --add safe.directory "$repo_dir"
 nix run nixpkgs#just -- -f "$repo_dir/justfile" -d "$repo_dir" switch

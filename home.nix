@@ -29,6 +29,7 @@
     nodejs
     ngrok
     antigravity-cli
+    claude-code
     nerd-fonts.fira-code
   ];
 
