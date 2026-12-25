@@ -202,6 +202,12 @@ in
       source = ./home/bin;
       recursive = true;
     };
+    # Expose Ghostty terminfo in ~/.terminfo so macOS /bin/zsh finds xterm-ghostty
+    # even when sudo su - or SSH strips TERMINFO/TERMINFO_DIRS.
+    ".terminfo" = {
+      source = "${ghosttyTerminfo}/share/terminfo";
+      recursive = true;
+    };
   };
 
   programs.zsh = {
@@ -365,7 +371,7 @@ in
           "1=#990000"
           "2=#00a600"
           "3=#999900"
-          "4=#0d0dbf"
+          "4=#5c9cff"
           "5=#b200b2"
           "6=#00a6b2"
           "7=#bfbfbf"
@@ -373,7 +379,7 @@ in
           "9=#e50000"
           "10=#00d900"
           "11=#e5e500"
-          "12=#0000ff"
+          "12=#8ec5ff"
           "13=#e500e5"
           "14=#00e5e5"
           "15=#e5e5e5"
@@ -384,6 +390,7 @@ in
       theme = "homebrew-big";
       font-family = "FiraCode Nerd Font Mono";
       font-size = 18;
+      font-thicken = true;
       cursor-style = "block";
       cursor-style-blink = true;
       shell-integration-features = "no-cursor";
@@ -392,6 +399,68 @@ in
       macos-option-as-alt = true;
       scrollback-limit = 50000000;
     };
+  };
+
+  programs.tmux = {
+    enable = true;
+    prefix = "C-o";
+    terminal = "tmux-256color";
+    escapeTime = 10;
+    historyLimit = 50000;
+    baseIndex = 0;
+    mouse = true;
+    keyMode = "emacs";
+    extraConfig = ''
+      # --- GNU Screen muscle memory (with ^O prefix) ---
+      # ^O ^O switches to last window; ^O o sends literal ^O (matches Screen's `escape ^Oo`)
+      bind C-o last-window
+      bind o send-prefix
+
+      # Window management (Screen equivalents)
+      bind c new-window -c "#{pane_current_path}"
+      bind Space next-window
+      bind BSpace previous-window
+      bind '"' choose-tree -Zw
+      bind t command-prompt -I "#W" "rename-window '%%'"
+      bind A command-prompt -I "#W" "rename-window '%%'"
+      bind k confirm-before -p "kill-window #W? (y/n)" kill-window
+
+      # Copy / scrollback mode & clipboard (Screen equivalents)
+      bind Escape copy-mode
+      ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
+      bind y run-shell "tmux save-buffer - | pbcopy" \; display-message "Copied tmux buffer to clipboard"
+      ''}
+
+      # Pane splitting & navigation (Screen equivalents)
+      bind S split-window -v -c "#{pane_current_path}"
+      bind | split-window -h -c "#{pane_current_path}"
+      bind Tab select-pane -t :.+
+      bind X kill-pane
+      bind Q kill-pane -a
+
+      # Reload config
+      bind r source-file ~/.config/tmux/tmux.conf \; display-message "tmux config reloaded"
+
+      # --- Modern terminal features (Ghostty gets RGB/sync/clipboard; Terminal.app stays 256-color) ---
+      set -as terminal-features ",xterm-ghostty:RGB:clipboard:sync:hyperlinks:usstyle"
+      set -as terminal-features ",ghostty:RGB:clipboard:sync:hyperlinks:usstyle"
+      set -as terminal-features ",xterm-kitty:RGB:clipboard:sync:hyperlinks:usstyle"
+      set -as terminal-features ",alacritty:RGB:clipboard:sync:hyperlinks:usstyle"
+      set -as terminal-features ",wezterm:RGB:clipboard:sync:hyperlinks:usstyle"
+      set -s set-clipboard on
+      set -g allow-passthrough on
+      set -g focus-events on
+      set -ga update-environment " COLORTERM TERM_PROGRAM"
+
+      # --- Status bar (matches ~/.screenrc caption, readable on black) ---
+      set -g automatic-rename off
+      set -g status-style "bg=black,fg=white"
+      set -g window-status-format " #I #W "
+      set -g window-status-current-style "bg=colour24,fg=white,bold"
+      set -g window-status-current-format " #I #W "
+      set -g status-left ""
+      set -g status-right "@#H - %Y-%m-%d "
+    '';
   };
 
   programs.git = {
