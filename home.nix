@@ -351,16 +351,46 @@ in
   programs.ghostty = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
     enable = true;
     package = null; # Install Ghostty.app normally (e.g. brew install --cask ghostty or ghostty.org)
+    themes = {
+      homebrew-big = {
+        background = "#000000";
+        foreground = "#28fe14";
+        bold-color = "#00ff00";
+        cursor-color = "#38fe27";
+        cursor-text = "#000000";
+        selection-background = "#060097";
+        selection-foreground = "cell-foreground";
+        palette = [
+          "0=#000000"
+          "1=#990000"
+          "2=#00a600"
+          "3=#999900"
+          "4=#0d0dbf"
+          "5=#b200b2"
+          "6=#00a6b2"
+          "7=#bfbfbf"
+          "8=#666666"
+          "9=#e50000"
+          "10=#00d900"
+          "11=#e5e500"
+          "12=#0000ff"
+          "13=#e500e5"
+          "14=#00e5e5"
+          "15=#e5e5e5"
+        ];
+      };
+    };
     settings = {
+      theme = "homebrew-big";
       font-family = "FiraCode Nerd Font Mono";
-      font-size = 14;
-      background = "#000000";
-      foreground = "#00ff00";
-      cursor-color = "#00ff00";
-      window-width = 165;
-      window-height = 35;
+      font-size = 18;
+      cursor-style = "block";
+      cursor-style-blink = true;
+      shell-integration-features = "no-cursor";
+      window-width = 126;
+      window-height = 34;
       macos-option-as-alt = true;
-      scrollback-limit = 100000;
+      scrollback-limit = 50000000;
     };
   };
 
