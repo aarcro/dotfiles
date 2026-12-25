@@ -100,6 +100,13 @@
       share = true;
     };
 
+    envExtra = ''
+      # Auto-load direnv in non-interactive shells (e.g. agy) without wrapping commands
+      if [[ ! -o interactive ]] && [[ -z "''${DIRENV_DIR:-}" ]] && command -v direnv >/dev/null 2>&1; then
+        eval "$(direnv export zsh 2>/dev/null)"
+      fi
+    '';
+
     profileExtra = ''
       # macOS /etc/zprofile runs path_helper on login shells (including inside screen),
       # moving /usr/bin ahead of Nix profiles. Put Nix back at the front of PATH.
