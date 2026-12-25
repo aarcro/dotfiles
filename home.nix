@@ -1,5 +1,135 @@
 { config, pkgs, lib, username, homeDirectory, ... }:
 
+let
+  screenWcwidthLib = pkgs.stdenv.mkDerivation {
+    pname = "screen-wcwidth";
+    version = pkgs.utf8proc.version;
+    dontUnpack = true;
+    buildInputs = [ pkgs.utf8proc ];
+    buildPhase = ''
+      $CC -dynamiclib -O2 -Wall -Wextra \
+        -lutf8proc \
+        -install_name "$out/lib/libscreen-wcwidth.dylib" \
+        -o libscreen-wcwidth.dylib \
+        ${./nix/screen-wcwidth.c}
+    '';
+    installPhase = ''
+      mkdir -p "$out/lib"
+      cp libscreen-wcwidth.dylib "$out/lib/"
+    '';
+  };
+
+  screenrcTruecolor = pkgs.writeText "screenrc-truecolor" ''
+    unsetenv SCREENRC
+    truecolor on
+    source $HOME/.screenrc
+  '';
+
+  screenWrapper = pkgs.writeShellScript "screen-wrapper" ''
+    set -euo pipefail
+
+    real_screen="${pkgs.screen}/bin/screen-${pkgs.screen.version}"
+
+    has_truecolor=0
+    if [ "''${TERM_PROGRAM:-}" != "Apple_Terminal" ]; then
+      case "''${COLORTERM:-}" in
+        truecolor|24bit) has_truecolor=1 ;;
+      esac
+      case "''${TERM:-}" in
+        xterm-ghostty|ghostty|xterm-kitty|alacritty|wezterm) has_truecolor=1 ;;
+      esac
+    fi
+
+    if [ "$has_truecolor" = "1" ]; then
+      tc_mode="on"
+      if [ -z "''${COLORTERM:-}" ]; then
+        export COLORTERM="truecolor"
+      fi
+      if [ -z "''${SCREENRC:-}" ]; then
+        export SCREENRC="${screenrcTruecolor}"
+      fi
+    else
+      tc_mode="off"
+      unset COLORTERM
+    fi
+
+    # When attaching from outside an existing screen session, sync the target
+    # session's truecolor flag to match the attaching terminal.
+    if [ -z "''${STY:-}" ] && [ "$#" -gt 0 ]; then
+      is_attach=0
+      skip_next=0
+      capture_session=0
+      target=""
+      for arg in "$@"; do
+        if [ "$capture_session" = "1" ]; then
+          target="$arg"
+          capture_session=0
+          continue
+        fi
+        if [ "$skip_next" = "1" ]; then
+          skip_next=0
+          continue
+        fi
+        case "$arg" in
+          -X|-Q|-ls|-list|-wipe|-v|--version|-\?|--help)
+            is_attach=0
+            break
+            ;;
+          -S)
+            capture_session=1
+            ;;
+          -c|-e|-h|-p|-s|-t|-T)
+            skip_next=1
+            ;;
+          --)
+            break
+            ;;
+          --*)
+            ;;
+          -*)
+            case "$arg" in
+              *[rRx]*) is_attach=1 ;;
+            esac
+            ;;
+          *)
+            if [ "$is_attach" = "1" ] && [ -z "$target" ]; then
+              target="$arg"
+            fi
+            ;;
+        esac
+      done
+
+      if [ "$is_attach" = "1" ]; then
+        if [ -n "$target" ]; then
+          "$real_screen" -S "$target" -X truecolor "$tc_mode" >/dev/null 2>&1 || true
+        else
+          "$real_screen" -X truecolor "$tc_mode" >/dev/null 2>&1 || true
+        fi
+      fi
+    fi
+
+    ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
+      export DYLD_INSERT_LIBRARIES="${screenWcwidthLib}/lib/libscreen-wcwidth.dylib"
+    ''}
+    exec -a "$0" "$real_screen" "$@"
+  '';
+
+  screenPkg = pkgs.symlinkJoin {
+    name = "screen-wrapped-${pkgs.screen.version}";
+    paths = [ pkgs.screen ];
+    postBuild = ''
+      rm "$out/bin/screen" "$out/bin/screen-${pkgs.screen.version}"
+      install -m 755 "${screenWrapper}" "$out/bin/screen"
+      ln -s screen "$out/bin/screen-${pkgs.screen.version}"
+    '';
+  };
+
+  ghosttyTerminfo =
+    if pkgs.stdenv.hostPlatform.isDarwin then
+      pkgs.ghostty-bin.terminfo
+    else
+      pkgs.ghostty.terminfo;
+in
 {
   home.username = username;
   home.homeDirectory = homeDirectory;
@@ -16,7 +146,7 @@
 
   # Core CLI packages & fonts (git-lfs via programs.git)
   home.packages = with pkgs; [
-    screen
+    screenPkg
     ripgrep
     fd
     jq
@@ -29,7 +159,7 @@
     beads
     nodejs
     ngrok
-    antigravity-cli
+    ghosttyTerminfo
     nerd-fonts.fira-code
   ];
 

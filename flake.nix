@@ -27,7 +27,6 @@
             inherit system;
             config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [
               "ngrok"
-              "antigravity-cli"
             ];
           };
           extraSpecialArgs = {

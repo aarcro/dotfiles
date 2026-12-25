@@ -30,6 +30,12 @@ Single repository for both:
   ```
 - **Shell-level overrides:** Create `~/.zshrc.local` or `~/.bashrc.local` (untracked).
 
+### macOS App Settings (`macos/`)
+These GUI apps aren't configured via raw plists; import them manually on a new machine:
+- **Terminal.app:** Import `macos/Homebrew big.terminal` (double-click it, or Terminal → Settings → Profiles → Import) and set it as Default.
+- **BetterTouchTool:** Import `macos/Aaron Standard.bttpreset` and `macos/BTT Clipboard Manager.bttpreset` (BetterTouchTool → Presets → Import Preset).
+- **Ghostty:** Install `Ghostty.app` normally (`brew install --cask ghostty` or ghostty.org); Home Manager manages `~/.config/ghostty/config` automatically.
+
 ### Common `just` Commands (from `/Users/Shared/dotfiles`)
 - `just diff` — build and diff packages against the active generation
 - `just dry-run` — check for file collisions without applying

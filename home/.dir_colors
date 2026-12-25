@@ -23,6 +23,7 @@ TERM dtterm
 TERM xterm
 TERM xterm-color
 TERM xterm-256color
+TERM xterm-ghostty
 TERM xterm-debian
 TERM rxvt
 TERM screen
